@@ -1,0 +1,92 @@
+{
+  "n": 1297,
+  "melanoma_vs_rest_by_threshold": {
+    "0.1": {
+      "sensitivity": 0.4853801169590643,
+      "specificity": 0.8543516873889876
+    },
+    "0.2": {
+      "sensitivity": 0.39766081871345027,
+      "specificity": 0.8916518650088809
+    },
+    "0.3": {
+      "sensitivity": 0.36257309941520466,
+      "specificity": 0.9218472468916519
+    },
+    "0.5": {
+      "sensitivity": 0.2982456140350877,
+      "specificity": 0.9440497335701599
+    }
+  },
+  "accuracy": 0.7540478026214341,
+  "balanced_accuracy": 0.5013271316621516,
+  "confusion_matrix": {
+    "rows_true_cols_pred": [
+      "benign_nevus",
+      "melanoma",
+      "seborrheic_keratosis"
+    ],
+    "matrix": [
+      [
+        874,
+        25,
+        10
+      ],
+      [
+        119,
+        51,
+        1
+      ],
+      [
+        126,
+        38,
+        53
+      ]
+    ]
+  },
+  "per_class": {
+    "benign_nevus": {
+      "support": 909.0,
+      "sensitivity": 0.9614961496149615,
+      "specificity": 0.36855670103092786,
+      "precision": 0.7810545129579982,
+      "auc_one_vs_rest": 0.7976931713789936
+    },
+    "melanoma": {
+      "support": 171.0,
+      "sensitivity": 0.2982456140350877,
+      "specificity": 0.9440497335701599,
+      "precision": 0.4473684210526316,
+      "auc_one_vs_rest": 0.7670478742741993
+    },
+    "seborrheic_keratosis": {
+      "support": 217.0,
+      "sensitivity": 0.24423963133640553,
+      "specificity": 0.9898148148148148,
+      "precision": 0.828125,
+      "auc_one_vs_rest": 0.7318612391193037
+    }
+  },
+  "out_of_scope_predictions": {
+    "AKIEC": {
+      "benign_nevus": 36,
+      "melanoma": 7,
+      "seborrheic_keratosis": 0
+    },
+    "BCC": {
+      "benign_nevus": 70,
+      "melanoma": 17,
+      "seborrheic_keratosis": 6
+    },
+    "VASC": {
+      "benign_nevus": 31,
+      "melanoma": 2,
+      "seborrheic_keratosis": 2
+    },
+    "DF": {
+      "benign_nevus": 43,
+      "melanoma": 0,
+      "seborrheic_keratosis": 1
+    }
+  }
+}
