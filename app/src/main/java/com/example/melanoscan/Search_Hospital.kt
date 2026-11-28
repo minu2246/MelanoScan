@@ -50,7 +50,8 @@ class Search_Hospital : AppCompatActivity() {
     private val locationPermissionCode = 100
 
     // 여기에 본인 카카오 REST API 키 넣기
-    private val kakaoRestApiKey = "42f288e282fbfefdca0b1edd3e9090f9"
+    // local.properties의 KAKAO_REST_API_KEY에서 빌드 시 주입 (저장소에 키를 두지 않음)
+    private val kakaoRestApiKey = BuildConfig.KAKAO_REST_API_KEY
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

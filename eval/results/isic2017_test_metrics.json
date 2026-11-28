@@ -1,0 +1,70 @@
+{
+  "n": 600,
+  "melanoma_vs_rest_by_threshold": {
+    "0.1": {
+      "sensitivity": 0.9487179487179487,
+      "specificity": 0.9958592132505176
+    },
+    "0.2": {
+      "sensitivity": 0.9316239316239316,
+      "specificity": 0.9979296066252588
+    },
+    "0.3": {
+      "sensitivity": 0.9316239316239316,
+      "specificity": 0.9979296066252588
+    },
+    "0.5": {
+      "sensitivity": 0.8974358974358975,
+      "specificity": 0.9979296066252588
+    }
+  },
+  "accuracy": 0.9766666666666667,
+  "balanced_accuracy": 0.9641156129705748,
+  "confusion_matrix": {
+    "rows_true_cols_pred": [
+      "benign_nevus",
+      "melanoma",
+      "seborrheic_keratosis"
+    ],
+    "matrix": [
+      [
+        391,
+        1,
+        1
+      ],
+      [
+        11,
+        105,
+        1
+      ],
+      [
+        0,
+        0,
+        90
+      ]
+    ]
+  },
+  "per_class": {
+    "benign_nevus": {
+      "support": 393.0,
+      "sensitivity": 0.9949109414758269,
+      "specificity": 0.9468599033816425,
+      "precision": 0.972636815920398,
+      "auc_one_vs_rest": 0.9972587921476073
+    },
+    "melanoma": {
+      "support": 117.0,
+      "sensitivity": 0.8974358974358975,
+      "specificity": 0.9979296066252588,
+      "precision": 0.9905660377358491,
+      "auc_one_vs_rest": 0.9975226062182585
+    },
+    "seborrheic_keratosis": {
+      "support": 90.0,
+      "sensitivity": 1.0,
+      "specificity": 0.996078431372549,
+      "precision": 0.9782608695652174,
+      "auc_one_vs_rest": 0.9999128540305011
+    }
+  }
+}
