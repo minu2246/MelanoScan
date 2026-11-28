@@ -1,4 +1,7 @@
-"""앱에 들어간 TFLite 분류 모델을 ISIC 2017 공식 테스트셋으로 채점한다.
+"""앱에 들어간 TFLite 분류 모델을 ISIC 2017 / ISIC 2018 Task 3 정답 CSV로 채점한다.
+
+ISIC 2018은 7클래스라, MEL→melanoma, NV→benign_nevus, BKL→seborrheic_keratosis로 대응시켜
+지표를 내고, 나머지(BCC·AKIEC·DF·VASC)는 '모델 범위 밖'으로 따로 예측 분포만 센다.
 
 전처리는 AiAnalysisActivity.kt와 같다:
   RGB → 320x320 bilinear resize → /255 → ImageNet mean/std 정규화 → NHWC float32
@@ -6,7 +9,9 @@
 
 사용법 (저장소 루트에서):
   python eval/evaluate_tflite.py --images <ISIC-2017_Test_v2_Data 폴더> \
-      --labels <ISIC-2017_Test_v2_Part3_GroundTruth.csv> --out eval/results
+      --labels <ISIC-2017_Test_v2_Part3_GroundTruth.csv> --out eval/results --name isic2017_test
+  python eval/evaluate_tflite.py --images <ISIC2018_Task3_Test_Input 폴더> \
+      --labels <ISIC2018_Task3_Test_GroundTruth.csv> --out eval/results --name isic2018_test
 """
 import argparse
 import csv
@@ -40,13 +45,21 @@ def softmax(z):
     return e / e.sum()
 
 
+ISIC2018_MAP = {"NV": 0, "MEL": 1, "BKL": 2}
+
+
 def load_labels(csv_path):
-    # ISIC 2017 GT: image_id, melanoma, seborrheic_keratosis (둘 다 0이면 nevus)
+    """(image_id, 클래스 번호 또는 -1, 원래 라벨명) 목록. -1은 모델 범위 밖."""
     rows = []
     with open(csv_path, newline="") as f:
         for r in csv.DictReader(f):
-            mel, sk = float(r["melanoma"]), float(r["seborrheic_keratosis"])
-            rows.append((r["image_id"], 1 if mel == 1 else 2 if sk == 1 else 0))
+            if "image_id" in r:  # ISIC 2017: melanoma, seborrheic_keratosis (둘 다 0이면 nevus)
+                mel, sk = float(r["melanoma"]), float(r["seborrheic_keratosis"])
+                label = 1 if mel == 1 else 2 if sk == 1 else 0
+                rows.append((r["image_id"], label, CLASSES[label]))
+            else:  # ISIC 2018 Task 3: image, MEL, NV, BCC, AKIEC, BKL, DF, VASC (one-hot)
+                raw = max((k for k in r if k != "image"), key=lambda k: float(r[k]))
+                rows.append((r["image"], ISIC2018_MAP.get(raw, -1), raw))
     return rows
 
 
@@ -93,6 +106,7 @@ def main():
     ap.add_argument("--images", required=True)
     ap.add_argument("--labels", required=True)
     ap.add_argument("--out", default="eval/results")
+    ap.add_argument("--name", default="isic2017_test")
     a = ap.parse_args()
 
     it = Interpreter(model_path=str(MODEL))
@@ -101,21 +115,29 @@ def main():
 
     rows = load_labels(a.labels)
     probs, ys, lines = [], [], []
-    for k, (image_id, label) in enumerate(rows):
+    out_of_scope = {}
+    for k, (image_id, label, raw) in enumerate(rows):
         it.set_tensor(inp, preprocess(Path(a.images) / f"{image_id}.jpg"))
         it.invoke()
         p = softmax(it.get_tensor(outp)[0])
-        probs.append(p)
-        ys.append(label)
-        lines.append([image_id, CLASSES[label], CLASSES[int(p.argmax())], *[f"{v:.6f}" for v in p]])
+        pred = CLASSES[int(p.argmax())]
+        lines.append([image_id, raw, pred, *[f"{v:.6f}" for v in p]])
+        if label < 0:
+            counts = out_of_scope.setdefault(raw, {c: 0 for c in CLASSES})
+            counts[pred] += 1
+        else:
+            probs.append(p)
+            ys.append(label)
         if (k + 1) % 100 == 0:
             print(f"{k + 1}/{len(rows)}")
 
     result = metrics(np.array(ys), np.array(probs))
+    if out_of_scope:
+        result["out_of_scope_predictions"] = out_of_scope
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "isic2017_test_metrics.json").write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
-    with open(out / "isic2017_test_predictions.csv", "w", newline="") as f:
+    (out / f"{a.name}_metrics.json").write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+    with open(out / f"{a.name}_predictions.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["image_id", "true", "pred", *[f"p_{c}" for c in CLASSES]])
         w.writerows(lines)
