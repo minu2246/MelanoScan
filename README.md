@@ -1,5 +1,7 @@
 # 🔬 MelanoScan
 
+[![build](https://github.com/minu2246/MelanoScan/actions/workflows/build.yml/badge.svg)](https://github.com/minu2246/MelanoScan/actions/workflows/build.yml)
+
 > **피부 병변 사진을 폰 안에서 분석하고, 같은 병변의 크기 변화를 기록해 "피부과에 가 볼 때인지" 스스로 판단하도록 돕는 Android 앱**
 
 MelanoScan은 흑색종을 진단하는 앱이 아닙니다.
