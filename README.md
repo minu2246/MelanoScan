@@ -16,6 +16,7 @@ MelanoScan은 흑색종을 진단하는 앱이 아닙니다.
 - [프로젝트 배경](#-프로젝트-배경)
 - [사용 대상과 범위](#-사용-대상과-범위)
 - [주요 기능](#-주요-기능)
+- [화면](#-화면)
 - [AI 모델](#-ai-모델)
 - [성능 검증](#-성능-검증)
 - [형태 지표와 크기 측정](#-형태-지표abc와-크기-측정)
@@ -67,6 +68,37 @@ MelanoScan은 흑색종을 진단하는 앱이 아닙니다.
 - **흑색종 위험요인 설문**(나이, 밝은 피부·일광화상 이력, 팔의 점 개수, 자외선 강한 지역 거주)으로 고위험군 여부 안내
 - **주변 피부과 찾기**: 현재 위치 기준 카카오 로컬 검색 → 카카오맵 길찾기 연결
 - **흑색종·ABCD 설명**, **촬영 가이드** 화면
+
+---
+
+## 📱 화면
+
+> Android 에뮬레이터(Pixel 7)에서 저장소의 `app/src/main/assets/test_skin.jpg`(100원 동전과 점 사진)로 실제 앱을 돌려 찍은 화면입니다.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/01_home.jpg" width="190" alt="홈"></td>
+    <td align="center"><img src="docs/images/02_ai_input.jpg" width="190" alt="AI 분석 사진 입력"></td>
+    <td align="center"><img src="docs/images/03_ai_result.jpg" width="190" alt="AI 분석 결과"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>① 홈</b><br>촬영·변화 추적·병원 찾기</td>
+    <td align="center"><b>② 사진 입력</b><br>촬영 또는 갤러리, 병변 ROI 지정</td>
+    <td align="center"><b>③ AI 결과</b><br>세 클래스 확률 (모반 65.9%)</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/04_shape_analysis.jpg" width="190" alt="형태 비교 분석"></td>
+    <td align="center"><img src="docs/images/05_coin_detect.jpg" width="190" alt="동전 검출"></td>
+    <td align="center"><img src="docs/images/06_measurement.jpg" width="190" alt="크기 측정"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>④ 형태 지표</b><br>A·B·C 참고 지표</td>
+    <td align="center"><b>⑤ 동전 검출</b><br>YOLO가 100원 동전 인식</td>
+    <td align="center"><b>⑥ 크기 측정</b><br>최장축(mm) 저장</td>
+  </tr>
+</table>
+
+> ⚠️ ⑥에서는 ROI 안의 털과 주변 피부까지 병변 mask에 들어가, 최장축이 7.89 mm로 눈으로 본 점 크기보다 크게 나왔습니다. 밝기 기준 mask의 한계이며, ④의 A·B 값이 극단적인 것도 같은 이유입니다([한계](#-한계와-향후-과제) 참고).
 
 ---
 
@@ -329,6 +361,7 @@ python eval/evaluate_tflite.py --images <ISIC-2017_Test_v2_Data 폴더> --labels
 | **촬영 조건 차이** | 학습·평가는 더모스코피 사진, 앱 사용은 일반 폰 카메라 사진입니다 | 폰 카메라 사진 테스트셋 확보, 촬영 가이드 강화 |
 | **학습 재현성** | 최종 모델의 학습 스크립트가 저장소에 없습니다 | 학습 코드·하이퍼파라미터·데이터 목록 공개 |
 | **동전 검출 검증** | 동전 검출 모델과 mm 환산 오차는 정량 평가하지 않았습니다 | 자로 잰 병변 사진으로 측정 오차 평가 |
+| **밝기 기준 mask** | 작은 점을 넉넉한 ROI로 잡으면 털·그늘까지 mask에 들어가 크기와 A·B 값이 커집니다(화면 ⑥: 최장축 7.89 mm) | 털 제거 전처리, 학습 기반 분할 모델로 교체 |
 | **피부색 다양성** | ISIC 데이터는 밝은 피부색 비중이 높습니다 | 한국인 피부 사진 검증 |
 
 > 본 저장소의 수치는 공개 데이터 기준이며, 의료기기 성능이나 임상적 유용성을 입증하지 않습니다.
