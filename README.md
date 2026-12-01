@@ -117,26 +117,52 @@ MelanoScan은 흑색종을 진단하는 앱이 아닙니다.
 | 항목 | 피부 병변 분류 | 동전 검출 |
 |---|---|---|
 | 파일 | `app/src/main/assets/skin_classifier_efficientnetv2s_320_float32.tflite` (80.6MB) | `app/src/main/assets/coin_yolo_v3_640_float32.tflite` (12.3MB) |
-| 구조 | EfficientNetV2-S (torchvision, ImageNet 사전학습) → 3클래스 미세조정 | YOLO 계열 검출기, 클래스 1개(동전) |
+| 구조 | EfficientNetV2-S (torchvision, ImageNet 사전학습) → 3클래스 미세조정 | YOLOv8n (Ultralytics), 클래스 1개(동전) |
 | 입력 | `[1, 320, 320, 3]` float32, NHWC | `[1, 640, 640, 3]` float32 |
 | 출력 | `[1, 3]` logits → 앱에서 softmax | `[1, 300, 6]` = (x1, y1, x2, y2, conf, cls) |
 | 실행 | TensorFlow Lite 2.16.1, CPU, 온디바이스 | 같음, `conf ≥ 0.20`인 가장 높은 박스 1개 사용 |
 
 ### 학습 데이터
 
-| 데이터 | 내용 |
-|---|---|
-| **dataset4_ISIC** (= ISIC 2017 Part 3 일부) | `dermoscopyDB{train,val,test}.csv` + `images/`. 번호 1~2000은 train, 2001~2150은 val, 2151~는 test(라벨 −1)로 [ISIC 2017 공식 split](https://challenge.isic-archive.com/landing/2017/)(2,000 / 150 / 600)과 개수가 정확히 같아 ISIC 2017을 번호만 바꿔 다시 묶은 것으로 판단합니다. 단, 이미지는 **453장만** 있어 train 316장·val 21장만 쓰였습니다 |
-| **dataset1** | `train / validation / test` 아래 `nevus / melanoma / seborrheic_keratosis` 폴더. 클래스 구성이 ISIC 2017과 같아 ISIC 2017 계열로 보이지만 **받은 곳(링크·라이선스)은 기록이 없습니다.** 자체 `test` 폴더가 있어, 이것이 ISIC 2017 test 이미지라면 최종 학습에 섞였을 가능성이 있습니다([누수 확인](#-성능-검증)) |
+학습 노트북은 모두 [`training/`](training/)에 실행 결과(로그·지표)와 함께 공개합니다. 원본 노트북은 지워졌고, PC에 남아 있던 Jupyter 자동 저장본에서 복구했습니다(2026-12-01).
 
-- **초기 학습 노트북을 공개합니다:** [`training/initial_resnet18_colab.ipynb`](training/initial_resnet18_colab.ipynb) (2026-03, Google Colab, 실행 결과 포함).
-  - 데이터: dataset1 train/validation + dataset4 train/val → **학습 1,254장**(모반 592 · 흑색종 348 · 지루각화증 314), **검증 118장**
-  - ResNet18(ImageNet 사전학습), 224px, 배치 32, 10 epoch, 클래스 불균형은 **가중 CrossEntropy**(가중치 0.65 / 1.11 / 1.23)
-  - 증강: 좌우·상하 뒤집기, ±15° 회전, 밝기·대비·채도 ±10%
-  - 검증 결과: 정확도 82.2%, 흑색종 재현율 75.0%(27/36). 검증 118장이 같은 데이터에서 나온 것이라 외부 성능을 뜻하지 않습니다.
-- 앱에 들어간 최종 모델은 같은 데이터 구성으로 백본을 **EfficientNetV2-S, 입력 320px**로 바꿔 학습했습니다.
-- ⚠️ **최종 EfficientNetV2-S 모델의 학습 노트북·하이퍼파라미터·학습 로그는 찾지 못했습니다**(본인 Google Drive와 PC 확인, 2026-12-01). 그래서 아래 [성능 검증](#-성능-검증)은 ISIC 2017 테스트셋과 외부 데이터(ISIC 2018)로 **TFLite 파일 자체를 다시 채점**한 결과입니다.
-- ⚠️ **동전 검출 모델**(`coin_yolo_v3_640_float32.tflite`)의 학습 데이터·학습 코드도 저장소에 없습니다. mm 환산 오차는 아직 정량 평가하지 않았습니다.
+| 순서 | 노트북 | 날짜 | 내용 |
+|---|---|---|---|
+| 1 | [`01_initial_resnet18_colab.ipynb`](training/01_initial_resnet18_colab.ipynb) | 2026-03 | 초기 실험 (ResNet18, 224px, Colab) |
+| 2 | [`02_efficientnet_v2_s_train.ipynb`](training/02_efficientnet_v2_s_train.ipynb) | 2026-03-31 | **최종 모델 1단계 학습** |
+| 3 | [`03_efficientnet_v2_s_finetune_crop.ipynb`](training/03_efficientnet_v2_s_finetune_crop.ipynb) | 2026-04-02 | **최종 모델 2단계 미세조정** + Grad-CAM 점검 |
+| 4 | [`04_export_classifier_onnx.ipynb`](training/04_export_classifier_onnx.ipynb) | 2026-05-08 | PyTorch → ONNX 변환 |
+| 5 | [`05_coin_yolov8n_synthetic.ipynb`](training/05_coin_yolov8n_synthetic.ipynb) | 2026-05-05 | **동전 검출 모델** 합성 데이터 생성·학습 |
+
+#### 데이터
+
+| 이름 | 장수 | 출처 판단 |
+|---|---|---|
+| dataset1 | 1,403 | `train/validation/test` × `nevus/melanoma/seborrheic_keratosis` 폴더. ISIC 2017 계열로 보이지만 **받은 곳은 기록 없음** |
+| dataset2 | 2,750 | `train/valid/test` 폴더, 파일명 `ISIC_00000xx.jpg`. ISIC 2017 Part 3 전체(2,000 + 150 + 600)와 장수가 같음 → **ISIC 2017 test 600장 포함** |
+| dataset4_ISIC | 1,151 | `dermoscopyDB{train,val,test}.csv`, 번호 1~2000 train / 2001~2150 val / 2151~ test. ISIC 2017을 번호만 바꿔 다시 묶은 것. 라벨 있는 train·val만 사용 |
+| dataset5 | 907 | `Train/...` 폴더. **받은 곳은 기록 없음** |
+
+#### 최종 분류 모델 (EfficientNetV2-S, 320px)
+
+| | 1단계 학습 (노트북 2) | 2단계 미세조정 (노트북 3) |
+|---|---|---|
+| 데이터 | dataset1·2·4·5를 합친 **6,211장**(모반 3,421 · 흑색종 1,615 · 지루각화증 1,175)을 **무작위로** 학습 80% / 검증 10% / 테스트 10%로 나눔 | dataset4의 train·val 원본(1,001 / 150) + 병변 부분을 잘라 낸 사본(670 / 102) → 학습 1,671 / 검증 252 |
+| 설정 | ImageNet 사전학습, 배치 8, **20 epoch**, AdamW(lr 1e-4, weight decay 1e-4), ReduceLROnPlateau, AMP | 1단계 가중치에서 시작, 배치 8, **8 epoch**, AdamW(lr 1e-5), ReduceLROnPlateau |
+| 증강 | 좌우 뒤집기 0.5 · 상하 0.2 · 회전 ±20° | 좌우 0.5 · 상하 0.2 · 회전 ±15° |
+| 결과 | 최고 검증 정확도 93.7%(18 epoch). 내부 테스트 622장: 정확도 90.5%, 흑색종 재현율 88.3%(n=162) | 검증 정확도 약 95%. Grad-CAM의 병변 안쪽 비율 평균 38%, 최고점이 병변 안에 있는 비율 44.7%(150장) |
+
+- 2단계 가중치를 노트북 4에서 ONNX(`skin_classifier_efficientnetv2s_320.onnx`)로 바꿨습니다. **ONNX → TFLite 변환 단계의 노트북은 남아 있지 않습니다.**
+- 🔴 **데이터 누수 확인:** dataset2에 ISIC 2017 test 600장이 들어 있고, 1단계에서 전체를 무작위로 나눴기 때문에 **ISIC 2017 test 이미지가 학습에 쓰였습니다.** 또 dataset2와 dataset4가 같은 ISIC 2017 이미지를 다른 이름으로 담고 있어, 같은 사진이 학습과 내부 테스트에 함께 들어갔을 수 있습니다. 내부 테스트 90.5%와 ISIC 2017 테스트 재채점 결과가 높게 나온 이유이며, 실제 성능은 [외부 데이터 평가](#-성능-검증)를 기준으로 봐야 합니다.
+
+#### 동전 검출 모델 (YOLOv8n, 노트북 5)
+
+- **합성 데이터:** ISIC 2017 더모스코피 사진 500장 위에 투명 배경 100원 동전 사진(앞·뒷면)을 붙여 만들었습니다. 동전 지름은 사진 폭의 18~32%, 병변 mask와 겹치는 면적은 2% 이하로 제한했습니다. 학습 353장 / 검증 78장.
+- **학습:** `yolov8n.pt`에서 시작, 30 epoch, imgsz 640, 배치 8.
+- **결과:** 합성 검증 78장에서 mAP50 0.995. **합성 사진 기준이라 실제 폰 사진의 동전 검출 성능을 뜻하지 않습니다.**
+- 앱의 `coin_yolo_v3_640_float32.tflite`로 내보낸 TFLite 변환 노트북은 비어 있어, 이 실행 결과와 앱 파일이 정확히 같은 가중치인지는 확인하지 못했습니다. mm 환산 오차는 아직 정량 평가하지 않았습니다.
+
+> 노트북 5의 실제 촬영 사진 출력 2장은 개인 사진이라 공개본에서 지웠습니다. 노트북의 경로(`C:\skin_ai_project\...`)는 학습 당시 PC 기준이며, 학습 데이터 이미지는 용량·라이선스 때문에 저장소에 넣지 않았습니다.
 
 ### 전처리 → 출력 해석 (앱 코드와 동일)
 
@@ -183,9 +209,9 @@ ISIC 2017 테스트에서만 성능이 비정상적으로 높습니다.
 
 - ISIC 2017 챌린지 1위 팀의 흑색종 AUC가 약 0.87이었는데, 이 모델은 **0.998**입니다.
 - 같은 모델이 외부 데이터(ISIC 2018)에서는 **0.767**로 떨어집니다. 촬영 기관 차이만으로는 설명하기 어려운 폭입니다.
-- 학습에 쓴 **dataset1에 `test` 폴더가 있고 원 출처 기록이 남아 있지 않습니다.** 학습 이미지 원본도 현재 보관돼 있지 않아 해시로 직접 대조하지는 못했습니다.
+- 복구한 학습 노트북(`training/02_efficientnet_v2_s_train.ipynb`)을 보면, ISIC 2017 test 600장이 들어 있는 dataset2를 다른 데이터와 합친 뒤 **무작위로 학습/검증/테스트를 나눴습니다.** 학습 이미지 원본은 보관돼 있지 않아 이미지별 해시 대조는 못 했지만, 학습 코드상 test 이미지가 학습에 들어간 것은 확실합니다.
 
-**결론: ISIC 2017 테스트 이미지가 학습에 섞였을(데이터 누수) 가능성이 매우 높습니다.** ISIC 2017 수치는 "앱의 전처리·추론 경로가 맞게 동작한다"는 확인으로만 쓰고, 성능의 근거로는 **ISIC 2018 외부 평가**를 씁니다.
+**결론: ISIC 2017 테스트 이미지가 학습에 섞였습니다(데이터 누수 확인).** ISIC 2017 수치는 "앱의 전처리·추론 경로가 맞게 동작한다"는 확인으로만 쓰고, 성능의 근거로는 **ISIC 2018 외부 평가**를 씁니다.
 참고로 누수가 없는 초기 실험(ResNet18, 자체 검증 118장)의 흑색종 재현율은 75.0%(27/36)였습니다.
 
 ### ISIC 2018 테스트 상세 (외부, 1,297장)
@@ -287,7 +313,7 @@ ISIC 2018은 7클래스입니다. `MEL`→흑색종, `NV`→모반, `BKL`→지�
 | 🏥 피부과 찾기 | 위치 권한, 카카오 로컬 API 검색, 카카오맵 연결 | [`Search_Hospital.kt`](app/src/main/java/com/example/melanoscan/Search_Hospital.kt) |
 | 📖 안내 화면 | 흑색종·ABCD 설명, 촬영 가이드 | `MelanomaInfoActivity.kt`, `AbcdInfoActivity.kt`, `ShootingGuideActivity.kt` |
 | 🎨 화면 디자인 | 앱 전체 UI | — |
-| 🧠 모델 학습 | 초기 ResNet18 학습, 최종 EfficientNetV2-S 학습과 TFLite 변환, 동전 검출 YOLO 학습 | [`training/initial_resnet18_colab.ipynb`](training/initial_resnet18_colab.ipynb) (최종 모델·YOLO 학습 코드는 [위 안내](#학습-데이터)대로 아직 저장소에 없음) |
+| 🧠 모델 학습 | 초기 ResNet18 학습, 최종 EfficientNetV2-S 학습과 TFLite 변환, 동전 검출 YOLO 학습 | [`training/`](training/) 노트북 5개 ([학습 데이터](#학습-데이터) 참고) |
 
 **교수님 피드백 이후 개선 작업 (2026-11-28 ~ 12-01)**
 
@@ -325,7 +351,7 @@ MelanoScan/
 │   ├── evaluate_tflite.py          # 📏 ISIC 2017/2018 채점 스크립트
 │   └── results/                    # 채점 결과(JSON 지표, 이미지별 예측 CSV)
 ├── training/
-│   └── initial_resnet18_colab.ipynb # 🧪 초기 학습 노트북(데이터 구성·학습 로그 포함)
+│   └── 01~05_*.ipynb               # 🧪 학습 노트북 5개(초기 ResNet18, 최종 EfficientNetV2-S 2단계, ONNX 변환, 동전 YOLOv8n)
 └── gradle/, build.gradle.kts
 ```
 
@@ -420,11 +446,11 @@ AI 분석·크기 측정 화면이 함께 쓰는 계산을 [`LesionMetrics.kt`](
 |---|---|---|
 | **환자 단위 분할 확인 불가** | ISIC 2017은 환자 ID를 제공하지 않아, 같은 환자의 다른 병변이 학습·테스트에 나뉘어 들어갔는지 확인할 수 없습니다. ISIC가 정한 공식 split을 그대로 썼습니다 | `patient_id`가 있는 ISIC 2019/2020으로 **환자 단위 분할** 재학습·재평가 |
 | 🔴 **외부 데이터 흑색종 민감도 29.8%** | ISIC 2018에서 흑색종 대부분을 모반으로 분류합니다. 임계값을 0.1로 낮춰도 48.5%입니다 | 출처 기록이 있는 데이터(ISIC 2019/2020, HAM10000)로 **재학습**, 흑색종 가중치 상향, 외부 세트로 모델 선택 |
-| **ISIC 2017 테스트 누수** | ISIC 2017 테스트 AUC 0.998 vs 외부 0.767. dataset1의 출처 기록과 원본 이미지가 없어 해시 대조는 못 했습니다 | 재학습할 때 학습 이미지 목록·해시를 저장소에 남기고, 평가 세트와의 중복을 자동 검사 |
+| 🔴 **ISIC 2017 테스트 누수 (확인됨)** | 학습 노트북에서 ISIC 2017 test가 포함된 dataset2를 무작위 분할해 학습에 썼습니다. ISIC 2017 테스트 AUC 0.998 vs 외부 0.767 | 재학습할 때 공식 test를 학습에서 빼고, 학습 이미지 목록·해시를 저장소에 남겨 평가 세트와의 중복을 자동 검사 |
 | **3클래스 밖 병변** | 기저세포암 93장 중 70장을 "양성 모반"으로 답했습니다 | 7클래스(ISIC 2018) 이상으로 확장하거나 "판단 불가" 출력 추가, 앱 안내 문구 보강 |
 | **촬영 조건 차이** | 학습·평가는 더모스코피 사진, 앱 사용은 일반 폰 카메라 사진입니다 | 폰 카메라 사진 테스트셋 확보, 촬영 가이드 강화 |
-| **학습 재현성** | 최종 모델의 학습 스크립트가 저장소에 없습니다 | 학습 코드·하이퍼파라미터·데이터 목록 공개 |
-| **동전 검출 검증** | 동전 검출 모델과 mm 환산 오차는 정량 평가하지 않았습니다 | 자로 잰 병변 사진으로 측정 오차 평가 |
+| **학습 재현성** | 학습 노트북은 공개했지만 dataset1·5의 출처 기록, 학습 이미지 원본, ONNX→TFLite 변환 단계가 남아 있지 않습니다 | 출처가 분명한 데이터로 재학습하고 데이터 목록·변환 스크립트까지 저장소에 남김 |
+| **동전 검출 검증** | 동전 모델은 합성 사진(검증 mAP50 0.995)으로만 평가했고, 실제 폰 사진 검출률과 mm 환산 오차는 정량 평가하지 않았습니다 | 자로 잰 병변을 동전과 함께 찍은 실제 사진으로 측정 오차 평가 |
 | **밝기 기준 mask** | 작은 점을 넉넉한 ROI로 잡으면 털·그늘까지 mask에 들어가 크기와 A·B 값이 커집니다(화면 ⑥: 최장축 7.89 mm) | 털 제거 전처리, 학습 기반 분할 모델로 교체 |
 | **피부색 다양성** | ISIC 데이터는 밝은 피부색 비중이 높습니다 | 한국인 피부 사진 검증 |
 
