@@ -136,12 +136,16 @@ MelanoScan은 흑색종을 진단하는 앱이 아닙니다.
 
 #### 데이터
 
-| 이름 | 장수 | 출처 판단 |
-|---|---|---|
-| dataset1 | 1,403 | `train/validation/test` × `nevus/melanoma/seborrheic_keratosis` 폴더. ISIC 2017 계열로 보이지만 **받은 곳은 기록 없음** |
-| dataset2 | 2,750 | `train/valid/test` 폴더, 파일명 `ISIC_00000xx.jpg`. ISIC 2017 Part 3 전체(2,000 + 150 + 600)와 장수가 같음 → **ISIC 2017 test 600장 포함** |
-| dataset4_ISIC | 1,151 | `dermoscopyDB{train,val,test}.csv`, 번호 1~2000 train / 2001~2150 val / 2151~ test. ISIC 2017을 번호만 바꿔 다시 묶은 것. 라벨 있는 train·val만 사용 |
-| dataset5 | 907 | `Train/...` 폴더. **받은 곳은 기록 없음** |
+네 데이터 모두 **Kaggle에서 받은 ISIC(국제피부영상협회) 영상의 재배포본**입니다. 받은 페이지는 기록이 남아 있지 않아, 폴더 구조와 장수로 원본을 대조했습니다(2026-12-01).
+
+| 이름 | 장수 | 구조 | Kaggle 원본 대조 |
+|---|---|---|---|
+| dataset1 | 1,403 | `train/validation/test` × `nevus/melanoma/seborrheic_keratosis` | ISIC 2017 계열 3클래스. **정확한 Kaggle 페이지는 찾지 못함** |
+| dataset2 | 2,750 | `train/valid/test` × 3클래스, 파일명 `ISIC_00000xx.jpg` | ✅ [Melanoma Detection Dataset](https://www.kaggle.com/datasets/wanderdust/skin-lesion-analysis-toward-melanoma-detection) (ISIC 2017 Part 3 전체 2,000 / 150 / 600, CC0). **ISIC 2017 test 600장 포함** |
+| dataset4_ISIC | 1,151 | `db1·db2/images`, `masks`, `dermoscopyDB{train,val,test}.csv`(번호 1~2000 / 2001~2150 / 2151~) | ISIC 2017을 번호만 바꾸고 분할 mask를 함께 묶은 재배포본. **정확한 Kaggle 페이지는 찾지 못함**. 라벨 있는 train·val만 사용 |
+| dataset5 | 907 | `Train/Test` × 클래스 폴더 | 🔎 [Skin Cancer ISIC](https://www.kaggle.com/datasets/nodoubttome/skin-cancer9-classesisic)(9클래스 2,357장) 중 3클래스만 쓴 것으로 추정 (폴더 구조 일치, 라이선스는 페이지에 "Other") |
+
+> dataset1·2·4는 모두 ISIC 2017에서 나온 것이라 **같은 사진이 여러 데이터에 이름만 바뀌어 중복**돼 있을 가능성이 큽니다. 아래 누수의 원인 중 하나입니다.
 
 #### 최종 분류 모델 (EfficientNetV2-S, 320px)
 
@@ -449,7 +453,7 @@ AI 분석·크기 측정 화면이 함께 쓰는 계산을 [`LesionMetrics.kt`](
 | 🔴 **ISIC 2017 테스트 누수 (확인됨)** | 학습 노트북에서 ISIC 2017 test가 포함된 dataset2를 무작위 분할해 학습에 썼습니다. ISIC 2017 테스트 AUC 0.998 vs 외부 0.767 | 재학습할 때 공식 test를 학습에서 빼고, 학습 이미지 목록·해시를 저장소에 남겨 평가 세트와의 중복을 자동 검사 |
 | **3클래스 밖 병변** | 기저세포암 93장 중 70장을 "양성 모반"으로 답했습니다 | 7클래스(ISIC 2018) 이상으로 확장하거나 "판단 불가" 출력 추가, 앱 안내 문구 보강 |
 | **촬영 조건 차이** | 학습·평가는 더모스코피 사진, 앱 사용은 일반 폰 카메라 사진입니다 | 폰 카메라 사진 테스트셋 확보, 촬영 가이드 강화 |
-| **학습 재현성** | 학습 노트북은 공개했지만 dataset1·5의 출처 기록, 학습 이미지 원본, ONNX→TFLite 변환 단계가 남아 있지 않습니다 | 출처가 분명한 데이터로 재학습하고 데이터 목록·변환 스크립트까지 저장소에 남김 |
+| **학습 재현성** | 학습 노트북은 공개했지만 dataset1·4의 정확한 Kaggle 페이지, 학습 이미지 원본, ONNX→TFLite 변환 단계가 남아 있지 않습니다 | 출처가 분명한 데이터로 재학습하고 데이터 목록·변환 스크립트까지 저장소에 남김 |
 | **동전 검출 검증** | 동전 모델은 합성 사진(검증 mAP50 0.995)으로만 평가했고, 실제 폰 사진 검출률과 mm 환산 오차는 정량 평가하지 않았습니다 | 자로 잰 병변을 동전과 함께 찍은 실제 사진으로 측정 오차 평가 |
 | **밝기 기준 mask** | 작은 점을 넉넉한 ROI로 잡으면 털·그늘까지 mask에 들어가 크기와 A·B 값이 커집니다(화면 ⑥: 최장축 7.89 mm) | 털 제거 전처리, 학습 기반 분할 모델로 교체 |
 | **피부색 다양성** | ISIC 데이터는 밝은 피부색 비중이 높습니다 | 한국인 피부 사진 검증 |
