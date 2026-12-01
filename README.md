@@ -21,6 +21,7 @@ MelanoScan은 흑색종을 진단하는 앱이 아닙니다.
 - [성능 검증](#-성능-검증)
 - [형태 지표와 크기 측정](#-형태-지표abc와-크기-측정)
 - [유사 앱과 비교](#-유사-앱과-비교)
+- [개인 기여](#-개인-기여)
 - [구성](#-구성)
 - [실행 방법](#-실행-방법)
 - [개인정보 원칙](#-개인정보-원칙)
@@ -270,6 +271,35 @@ ISIC 2018은 7클래스입니다. `MEL`→흑색종, `NV`→모반, `BKL`→지�
 > 비교 내용은 2026-12-01에 위 링크의 공식 자료로 다시 확인한 것입니다. 공식 자료에서 확인하지 못한 칸은 "확인 못 함"으로 두었습니다. 다른 앱의 성능은 공개된 동일 조건 수치가 없어 비교하지 않았습니다.
 > [S1] SkinVision은 2025년 EU MDR Class IIa 인증을 받았다고 발표했습니다(회사 발표 기준).
 > MelanoScan의 장점은 정확도가 아니라 **사진이 폰 밖으로 나가지 않는다는 점과 크기 변화를 mm로 남긴다는 점**입니다.
+
+---
+
+## 👤 개인 기여
+
+팀 프로젝트 중 **김민우(minu2246)가 직접 구현한 부분**입니다.
+
+| 부분 | 내용 | 관련 파일 |
+|---|---|---|
+| 🤖 AI 분석 | 사진 입력, ROI 지정, 320px 전처리·TFLite 분류, mask, A·B·C 계산 | [`AiAnalysisActivity.kt`](app/src/main/java/com/example/melanoscan/AiAnalysisActivity.kt), [`LesionMetrics.kt`](app/src/main/java/com/example/melanoscan/LesionMetrics.kt) |
+| 📊 결과 화면 | AI 결과(3클래스 확률), 병변 형태 비교 분석 | [`AiResultActivity.kt`](app/src/main/java/com/example/melanoscan/AiResultActivity.kt), [`AbcdShapeAnalysisActivity.kt`](app/src/main/java/com/example/melanoscan/AbcdShapeAnalysisActivity.kt) |
+| 📏 크기 측정 | YOLO 동전 검출, 100원 동전 기준 mm 환산, 최장축·등가 직경 | [`TrackingActivity.kt`](app/src/main/java/com/example/melanoscan/TrackingActivity.kt) |
+| 💾 기록 | Room DB(병변·측정), 병변 선택, 기록·최장축 그래프 | [`AppDatabase.kt`](app/src/main/java/com/example/melanoscan/AppDatabase.kt), [`HistoryActivity.kt`](app/src/main/java/com/example/melanoscan/HistoryActivity.kt), `LesionSelectActivity.kt`, `MeasurementDetailActivity.kt` |
+| 🏥 피부과 찾기 | 위치 권한, 카카오 로컬 API 검색, 카카오맵 연결 | [`Search_Hospital.kt`](app/src/main/java/com/example/melanoscan/Search_Hospital.kt) |
+| 📖 안내 화면 | 흑색종·ABCD 설명, 촬영 가이드 | `MelanomaInfoActivity.kt`, `AbcdInfoActivity.kt`, `ShootingGuideActivity.kt` |
+| 🎨 화면 디자인 | 앱 전체 UI | — |
+| 🧠 모델 학습 | 초기 ResNet18 학습, 최종 EfficientNetV2-S 학습과 TFLite 변환, 동전 검출 YOLO 학습 | [`training/initial_resnet18_colab.ipynb`](training/initial_resnet18_colab.ipynb) (최종 모델·YOLO 학습 코드는 [위 안내](#학습-데이터)대로 아직 저장소에 없음) |
+
+**교수님 피드백 이후 개선 작업 (2026-11-28 ~ 12-01)**
+
+| 날짜 | 작업 | 커밋 |
+|---|---|---|
+| 11-28 | README 재작성, 평가 스크립트, 카카오 키 분리·백업 제외 | [`ceadba9`](https://github.com/minu2246/MelanoScan/commit/ceadba94567b81a2256f2b30ab21af7395c88596) |
+| 11-28 | ISIC 2018 외부 평가, 데이터 누수 정황 반영 | [`9d5e4c5`](https://github.com/minu2246/MelanoScan/commit/9d5e4c5382cbbd59484fd7ea1382325cb57c0c13) |
+| 11-29 | GitHub Actions 빌드·테스트 | [`c50b781`](https://github.com/minu2246/MelanoScan/commit/c50b781cb4f5e42f1d4395a13cb3ab1a798a955b) |
+| 11-29 | 실제 앱 화면 6장, mask 측정 한계 | [`8bdd0ba`](https://github.com/minu2246/MelanoScan/commit/8bdd0ba6dc883c8ac85b0a182cc9286106c111a6) |
+| 12-01 | 배경·비교표 출처, 초기 학습 노트북, 계산 코드 분리와 단위 테스트 11개 | [`809ef43`](https://github.com/minu2246/MelanoScan/commit/809ef43) |
+
+> 개선 작업에는 AI 코딩 도구(Claude Code)를 함께 썼고, 커밋에 공동저자로 표시돼 있습니다. 평가 실행, 앱 빌드·화면 확인, 테스트 결과는 직접 돌려 확인했습니다.
 
 ---
 
