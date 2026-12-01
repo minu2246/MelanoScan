@@ -30,11 +30,18 @@ MelanoScan은 흑색종을 진단하는 앱이 아닙니다.
 
 ## 💡 프로젝트 배경
 
-- 흑색종은 피부암 중 사망률이 가장 높지만, **일찍 발견해 절제하면 예후가 좋은** 암입니다. 문제는 일반인이 평범한 점과 구별하기 어렵다는 점입니다.
-- 피부과 진료에서는 점의 **모양(A·B·C)과 크기·변화(D·E)** 를 봅니다. 그런데 "이 점이 커졌는지"는 기억에 의존하게 되고, 기준이 되는 사진도 남아 있지 않은 경우가 많습니다.
-- 한국은 흑색종 발생률이 낮아 경각심이 낮고, 손발바닥·손발톱에 생기는 **말단 흑색종** 비율이 높아 사용자가 직접 보기 어려운 곳에 생기기도 합니다.
+- 흑색종은 **일찍 발견하면 예후가 좋은** 암입니다. 미국 자료에서 국소(localized) 단계 5년 상대생존율은 99% 이상이지만, 원격 전이 단계는 36%입니다<sup>[1]</sup>. 문제는 일반인이 평범한 점과 구별하기 어렵다는 점입니다.
+- 피부과에서는 점의 **비대칭·경계·색·지름·변화(ABCDE)** 를 봅니다<sup>[2]</sup>. 그런데 "이 점이 커졌는지"는 기억에 의존하게 되고, 기준이 되는 사진도 남아 있지 않은 경우가 많습니다.
+- 한국의 흑색종 연령표준화 발생률은 2004년 10만 명당 2.6명에서 2017년 3.0명으로 낮지만 꾸준히 늘었습니다<sup>[3]</sup>. 한국인 말단 흑색종 177례 연구에서는 **발뒤꿈치 중앙·앞발 안쪽**처럼 본인이 직접 보기 어려운 곳에 많이 생겼습니다<sup>[4]</sup>.
 
-👉 그래서 MelanoScan은 **① 사진 한 장으로 위험 신호를 알려 주고, ② 같은 병변을 동전과 함께 찍어 mm 단위로 크기 변화를 기록**하는 두 가지에 집중합니다.
+<sub>[1] American Cancer Society, [Survival Rates for Melanoma Skin Cancer](https://www.cancer.org/cancer/types/melanoma-skin-cancer/detection-diagnosis-staging/survival-rates-for-melanoma-skin-cancer-by-stage.html) (SEER 2015–2021 진단 기준) ·
+[2] American Academy of Dermatology, [The ABCDEs of melanoma](https://www.aad.org/public/diseases/skin-cancer/abcdes-melanoma) ·
+[3] Kim TH et al., Cancer Res Treat 2022;54(3):937–949, [PMID 34607396](https://pubmed.ncbi.nlm.nih.gov/34607396/) (건강보험 청구자료 전국 분석) ·
+[4] Jung HJ et al., JAMA Dermatol 2013, [PMID 24067997](https://pubmed.ncbi.nlm.nih.gov/24067997/)</sub>
+
+👉 그래서 MelanoScan은 **① 같은 병변을 동전과 함께 찍어 mm 단위로 크기 변화를 기록하고, ② AI 분류와 형태 지표를 참고 정보로 보여 주는** 두 가지에 집중합니다.
+
+> ⚠️ 현재 모델은 외부 데이터(ISIC 2018)에서 흑색종을 29.8%만 찾아냅니다([성능 검증](#-성능-검증)). 그래서 이 앱의 기대 효과는 "흑색종 조기 발견"이 아니라 **변화 기록을 남겨 진료를 받을 계기와 의사에게 보여 줄 자료를 만드는 것**으로 한정합니다. AI 결과가 "모반"이어도 안심의 근거로 쓰면 안 됩니다.
 
 ---
 
@@ -118,13 +125,17 @@ MelanoScan은 흑색종을 진단하는 앱이 아닙니다.
 
 | 데이터 | 내용 |
 |---|---|
-| **ISIC 2017 Challenge (Part 3)** | 국제피부영상협회(ISIC)의 더모스코피 영상. 공식 split: train 2,000 / validation 150 / **test 600**. 라벨: melanoma, seborrheic keratosis, 나머지는 nevus |
-| **dataset1** | `nevus / melanoma / seborrheic_keratosis` 폴더로 나뉜 추가 공개 더모스코피 데이터(train / validation / test) |
+| **dataset4_ISIC** (= ISIC 2017 Part 3 일부) | `dermoscopyDB{train,val,test}.csv` + `images/`. 번호 1~2000은 train, 2001~2150은 val, 2151~는 test(라벨 −1)로 [ISIC 2017 공식 split](https://challenge.isic-archive.com/landing/2017/)(2,000 / 150 / 600)과 개수가 정확히 같아 ISIC 2017을 번호만 바꿔 다시 묶은 것으로 판단합니다. 단, 이미지는 **453장만** 있어 train 316장·val 21장만 쓰였습니다 |
+| **dataset1** | `train / validation / test` 아래 `nevus / melanoma / seborrheic_keratosis` 폴더. 클래스 구성이 ISIC 2017과 같아 ISIC 2017 계열로 보이지만 **받은 곳(링크·라이선스)은 기록이 없습니다.** 자체 `test` 폴더가 있어, 이것이 ISIC 2017 test 이미지라면 최종 학습에 섞였을 가능성이 있습니다([누수 확인](#-성능-검증)) |
 
-- 초기 실험 노트북(ResNet18, 224px) 기준 학습 1,254장(모반 47% · 흑색종 28% · 지루각화증 25%), 검증 118장이었고, 클래스 불균형은 **가중 CrossEntropy**로 보정했습니다.
-- 증강: 좌우·상하 뒤집기, ±15° 회전, 밝기·대비·채도 ±10%.
-- 앱에 들어간 최종 모델은 같은 데이터·전처리로 백본을 **EfficientNetV2-S, 입력 320px**로 바꿔 학습했습니다.
-- ⚠️ **최종 모델의 학습 스크립트와 학습 당시 검증 로그는 저장소에 남아 있지 않습니다.** 그래서 아래 [성능 검증](#-성능-검증)은 ISIC 2017 테스트셋과 외부 데이터(ISIC 2018)로 **TFLite 파일 자체를 다시 채점**한 결과입니다.
+- **초기 학습 노트북을 공개합니다:** [`training/initial_resnet18_colab.ipynb`](training/initial_resnet18_colab.ipynb) (2026-03, Google Colab, 실행 결과 포함).
+  - 데이터: dataset1 train/validation + dataset4 train/val → **학습 1,254장**(모반 592 · 흑색종 348 · 지루각화증 314), **검증 118장**
+  - ResNet18(ImageNet 사전학습), 224px, 배치 32, 10 epoch, 클래스 불균형은 **가중 CrossEntropy**(가중치 0.65 / 1.11 / 1.23)
+  - 증강: 좌우·상하 뒤집기, ±15° 회전, 밝기·대비·채도 ±10%
+  - 검증 결과: 정확도 82.2%, 흑색종 재현율 75.0%(27/36). 검증 118장이 같은 데이터에서 나온 것이라 외부 성능을 뜻하지 않습니다.
+- 앱에 들어간 최종 모델은 같은 데이터 구성으로 백본을 **EfficientNetV2-S, 입력 320px**로 바꿔 학습했습니다.
+- ⚠️ **최종 EfficientNetV2-S 모델의 학습 노트북·하이퍼파라미터·학습 로그는 찾지 못했습니다**(본인 Google Drive와 PC 확인, 2026-12-01). 그래서 아래 [성능 검증](#-성능-검증)은 ISIC 2017 테스트셋과 외부 데이터(ISIC 2018)로 **TFLite 파일 자체를 다시 채점**한 결과입니다.
+- ⚠️ **동전 검출 모델**(`coin_yolo_v3_640_float32.tflite`)의 학습 데이터·학습 코드도 저장소에 없습니다. mm 환산 오차는 아직 정량 평가하지 않았습니다.
 
 ### 전처리 → 출력 해석 (앱 코드와 동일)
 
@@ -246,16 +257,18 @@ ISIC 2018은 7클래스입니다. `MEL`→흑색종, `NV`→모반, `BKL`→지�
 
 | | **MelanoScan** | SkinVision | Miiskin |
 |---|---|---|---|
-| 핵심 기능 | 3클래스 분류 + ABC 지표 + 동전 기준 mm 크기 추적 | 사진 한 장으로 피부암 위험도 표시 | 점·피부 사진을 주기적으로 찍어 변화 비교 |
-| AI의 역할 | 병변 분류(위험 신호) | 위험도 판정 | 사진 초점·부위 인식 등 촬영 보조 (위험도 판정 안 함) |
-| 크기 측정 | ✅ 100원 동전으로 mm 환산 | — | 사진 비교 |
-| 분석 위치 | ✅ **전부 기기 안**(온디바이스 TFLite) | 공개 자료로 확인하지 못함 | — |
-| 사진 저장 | 앱 내부 저장소만, **클라우드 백업 제외** | 개인정보처리방침에 따라 저장 | 갤러리와 분리 보관·PIN, 별도 백업 |
+| 핵심 기능 | 3클래스 분류 + ABC 지표 + 동전 기준 mm 크기 추적 | 사진 한 장으로 피부암 위험도 표시 | 미국 원격 피부과 진료·처방 + 피부 사진 기록 기능 |
+| 판단 주체 | 앱의 AI (참고용) | 앱의 AI (위험도) | 원격 진료 의사 |
+| 크기 측정 | ✅ 100원 동전으로 mm 환산 | 공개 자료로 확인 못 함 | 공개 자료로 확인 못 함 |
+| 분석 위치 | ✅ **전부 기기 안**(온디바이스 TFLite) | 공개 자료로 확인 못 함 | 의사에게 사진 전송 |
+| 사진 저장 | 앱 내부 저장소만, **클라우드 백업 제외** | 회사 개인정보처리방침에 따름 | 회사 개인정보처리방침에 따름 |
 | 인터넷 | 병원 검색할 때만 | 필요 | 필요 |
-| 인허가 | ❌ 없음 (학생 프로젝트) | EU MDR Class IIa 의료기기 | 의료기기 아님(추적 도구) |
+| 인허가 | ❌ 없음 (학생 프로젝트) | EU MDR Class IIa 의료기기<sup>[S1]</sup> | 앱 자체 인허가 정보 확인 못 함 |
 | 한국어 / 한국 동전 | ✅ | — | — |
+| 근거 | 이 저장소 코드 | [회사 보도자료(2025)](https://www.skinvision.com/press-release/skinvision-earns-europes-top-medical-certification-for-ai-powered-skin-cancer-detection) | [App Store 앱 설명](https://apps.apple.com/us/app/miiskin-rx-dermatology-visits/id1214795331) |
 
-> 비교 내용은 2026-11-28 공개 자료(앱스토어 소개·회사 보도자료) 기준입니다. 다른 앱의 성능은 공개된 동일 조건 수치가 없어 비교하지 않았습니다.
+> 비교 내용은 2026-12-01에 위 링크의 공식 자료로 다시 확인한 것입니다. 공식 자료에서 확인하지 못한 칸은 "확인 못 함"으로 두었습니다. 다른 앱의 성능은 공개된 동일 조건 수치가 없어 비교하지 않았습니다.
+> [S1] SkinVision은 2025년 EU MDR Class IIa 인증을 받았다고 발표했습니다(회사 발표 기준).
 > MelanoScan의 장점은 정확도가 아니라 **사진이 폰 밖으로 나가지 않는다는 점과 크기 변화를 mm로 남긴다는 점**입니다.
 
 ---
@@ -274,12 +287,15 @@ MelanoScan/
 │       ├── TrackingActivity.kt          # 동전 검출 → mm 크기 측정
 │       ├── HistoryActivity.kt           # 병변별 기록·최장축 그래프
 │       ├── LesionSelectActivity.kt / MeasurementDetailActivity.kt
+│       ├── LesionMetrics.kt             # 🧮 softmax·mask·A·B·mm 환산 (두 화면 공용, 단위 테스트 대상)
 │       ├── AppDatabase.kt, *Entity.kt, *Dao.kt   # 💾 Room DB
 │       ├── Search_Hospital.kt           # 🏥 주변 피부과 (카카오 로컬 API)
 │       └── MelanomaInfoActivity.kt, AbcdInfoActivity.kt, ShootingGuideActivity.kt
 ├── eval/
-│   ├── evaluate_tflite.py          # 📏 ISIC 2017 테스트셋 채점 스크립트
+│   ├── evaluate_tflite.py          # 📏 ISIC 2017/2018 채점 스크립트
 │   └── results/                    # 채점 결과(JSON 지표, 이미지별 예측 CSV)
+├── training/
+│   └── initial_resnet18_colab.ipynb # 🧪 초기 학습 노트북(데이터 구성·학습 로그 포함)
 └── gradle/, build.gradle.kts
 ```
 
@@ -334,6 +350,24 @@ python eval/evaluate_tflite.py --images <ISIC-2017_Test_v2_Data 폴더> --labels
 ```
 
 데이터는 [ISIC Challenge 데이터](https://challenge.isic-archive.com/data/)에서 받습니다. ISIC 2018 Task 3 테스트 이미지는 약 420MB, ISIC 2017 테스트 이미지는 약 5.8GB입니다.
+
+### 5. 단위 테스트
+
+```powershell
+.\gradlew testDebugUnitTest
+```
+
+AI 분석·크기 측정 화면이 함께 쓰는 계산을 [`LesionMetrics.kt`](app/src/main/java/com/example/melanoscan/LesionMetrics.kt)로 모으고, [`LesionMetricsTest.kt`](app/src/test/java/com/example/melanoscan/LesionMetricsTest.kt)에서 **11개 테스트**로 검사합니다. push마다 GitHub Actions에서도 돌아갑니다.
+
+| 검사 대상 | 확인하는 것 |
+|---|---|
+| 동전 기준 mm 환산 | 동전 240px일 때 50px → 5.0mm |
+| softmax | 위 README 예시 logits가 87.5% / 1.6% / 11.0%로 나오는지, 큰 logit에서도 값이 깨지지 않는지 |
+| percentile·가장 큰 영역 | mask 밝기 기준값, 대각선은 이어지지 않는 4방향 연결 |
+| A 비대칭 | 정사각형은 0, L자는 0.5 초과, 점 10개 미만은 0 |
+| B 경계 | 정사각형이 공식대로 1 − π/4, 빗살 모양이 정사각형보다 큼 |
+
+> 화면 흐름, 카메라 입력, TFLite 추론 자체는 이 테스트 범위 밖입니다(화면은 [📱 화면](#-화면)에서 에뮬레이터로 확인).
 
 📱 빌드 없이 폰에 설치하려면 [APK 다운로드(Google Drive)](https://drive.google.com/file/d/1Dogq2QlovYAskkoeOfdv8ijDAhfgXrXz/view)를 이용하세요.
 

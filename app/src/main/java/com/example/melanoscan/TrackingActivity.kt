@@ -711,11 +711,10 @@ class TrackingActivity : AppCompatActivity() {
         val axisResult = calculateLongestAxis(lesionPoints)
         val longestAxisPx = axisResult.lengthPx
 
-        val coinRealMm = 24.0
         val coinPx = coin.coinPx.toDouble()
 
-        val eqDiameterMm = eqDiameterPx / coinPx * coinRealMm
-        val longestAxisMm = longestAxisPx / coinPx * coinRealMm
+        val eqDiameterMm = pxToMm(eqDiameterPx, coinPx)
+        val longestAxisMm = pxToMm(longestAxisPx, coinPx)
 
         return LesionSizeResult(
             lesionAreaPx = lesionAreaPx,
@@ -747,131 +746,6 @@ class TrackingActivity : AppCompatActivity() {
             cScore = cScore,
             cLevel = levelFromScore(cScore, cLowThreshold, cHighThreshold)
         )
-    }
-
-    private fun calculateAsymmetryScore(points: List<Pair<Int, Int>>): Double {
-        if (points.size < 10) return 0.0
-
-        val minX = points.minOf { it.first }
-        val maxX = points.maxOf { it.first }
-        val minY = points.minOf { it.second }
-        val maxY = points.maxOf { it.second }
-
-        val w = maxX - minX + 1
-        val h = maxY - minY + 1
-
-        if (w <= 2 || h <= 2) return 0.0
-
-        val mask = Array(h) { BooleanArray(w) }
-
-        for (p in points) {
-            val x = p.first - minX
-            val y = p.second - minY
-
-            if (x in 0 until w && y in 0 until h) {
-                mask[y][x] = true
-            }
-        }
-
-        val horizontalScore = flippedIouDifference(mask, flipHorizontal = true)
-        val verticalScore = flippedIouDifference(mask, flipHorizontal = false)
-
-        return maxOf(horizontalScore, verticalScore).coerceIn(0.0, 1.0)
-    }
-
-    private fun flippedIouDifference(
-        mask: Array<BooleanArray>,
-        flipHorizontal: Boolean
-    ): Double {
-        val h = mask.size
-        val w = mask[0].size
-
-        var intersection = 0
-        var union = 0
-
-        for (y in 0 until h) {
-            for (x in 0 until w) {
-                val original = mask[y][x]
-
-                val fx: Int
-                val fy: Int
-
-                if (flipHorizontal) {
-                    fx = w - 1 - x
-                    fy = y
-                } else {
-                    fx = x
-                    fy = h - 1 - y
-                }
-
-                val flipped = mask[fy][fx]
-
-                if (original && flipped) intersection++
-                if (original || flipped) union++
-            }
-        }
-
-        if (union == 0) return 0.0
-
-        val iou = intersection.toDouble() / union.toDouble()
-        return 1.0 - iou
-    }
-
-    private fun calculateBorderIrregularityScore(points: List<Pair<Int, Int>>): Double {
-        if (points.size < 10) return 0.0
-
-        val minX = points.minOf { it.first }
-        val maxX = points.maxOf { it.first }
-        val minY = points.minOf { it.second }
-        val maxY = points.maxOf { it.second }
-
-        val w = maxX - minX + 1
-        val h = maxY - minY + 1
-
-        if (w <= 2 || h <= 2) return 0.0
-
-        val mask = Array(h) { BooleanArray(w) }
-
-        for (p in points) {
-            val x = p.first - minX
-            val y = p.second - minY
-
-            if (x in 0 until w && y in 0 until h) {
-                mask[y][x] = true
-            }
-        }
-
-        val area = points.size.toDouble()
-        var perimeter = 0.0
-
-        val dirs = arrayOf(
-            Pair(1, 0),
-            Pair(-1, 0),
-            Pair(0, 1),
-            Pair(0, -1)
-        )
-
-        for (y in 0 until h) {
-            for (x in 0 until w) {
-                if (!mask[y][x]) continue
-
-                for (d in dirs) {
-                    val nx = x + d.first
-                    val ny = y + d.second
-
-                    if (nx < 0 || nx >= w || ny < 0 || ny >= h || !mask[ny][nx]) {
-                        perimeter += 1.0
-                    }
-                }
-            }
-        }
-
-        if (perimeter <= 0.0) return 0.0
-
-        val circularity = (4.0 * PI * area) / (perimeter * perimeter)
-        val bScore = 1.0 - circularity.coerceIn(0.0, 1.0)
-
-        return bScore.coerceIn(0.0, 1.0)
     }
 
     private fun calculateColorDiversityScore(
@@ -1022,75 +896,6 @@ class TrackingActivity : AppCompatActivity() {
         }
 
         return lesionPoints
-    }
-
-    private fun percentileValue(values: IntArray, percentile: Float): Int {
-        if (values.isEmpty()) return 0
-
-        val sorted = values.copyOf()
-        sorted.sort()
-
-        val p = percentile.coerceIn(0f, 100f)
-        val index = ((p / 100f) * (sorted.size - 1)).toInt()
-
-        return sorted[index]
-    }
-
-    private fun keepLargestComponent(binary: Array<BooleanArray>): Array<BooleanArray> {
-        val h = binary.size
-        val w = binary[0].size
-
-        val visited = Array(h) { BooleanArray(w) }
-        val largest = mutableListOf<Pair<Int, Int>>()
-
-        val dirs = arrayOf(
-            Pair(1, 0),
-            Pair(-1, 0),
-            Pair(0, 1),
-            Pair(0, -1)
-        )
-
-        for (row in 0 until h) {
-            for (col in 0 until w) {
-                if (!binary[row][col] || visited[row][col]) continue
-
-                val component = mutableListOf<Pair<Int, Int>>()
-                val queue: ArrayDeque<Pair<Int, Int>> = ArrayDeque()
-
-                visited[row][col] = true
-                queue.add(Pair(row, col))
-
-                while (!queue.isEmpty()) {
-                    val current = queue.removeFirst()
-                    component.add(current)
-
-                    for (d in dirs) {
-                        val nr = current.first + d.first
-                        val nc = current.second + d.second
-
-                        if (nr < 0 || nr >= h || nc < 0 || nc >= w) continue
-                        if (visited[nr][nc]) continue
-                        if (!binary[nr][nc]) continue
-
-                        visited[nr][nc] = true
-                        queue.add(Pair(nr, nc))
-                    }
-                }
-
-                if (component.size > largest.size) {
-                    largest.clear()
-                    largest.addAll(component)
-                }
-            }
-        }
-
-        val result = Array(h) { BooleanArray(w) }
-
-        for (p in largest) {
-            result[p.first][p.second] = true
-        }
-
-        return result
     }
 
     private fun calculateLongestAxis(points: List<Pair<Int, Int>>): AxisResult {
