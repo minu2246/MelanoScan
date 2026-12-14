@@ -1,0 +1,2 @@
+# Jupyter 노트북(모델 학습·평가 기록)은 언어 통계에서 제외해 앱 언어(Kotlin)가 표시되도록 함
+*.ipynb linguist-detectable=false
