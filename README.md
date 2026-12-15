@@ -61,6 +61,9 @@ MelanoScan은 흑색종을 진단하는 앱이 아닙니다.
 
 ## ✨ 주요 기능
 
+<p align="center"><img src="assets/analysis-flow.svg" alt="AI 분석 과정 · 개념도" width="100%" /></p>
+
+
 ### 🤖 AI 병변 분석
 - 사진을 찍거나 갤러리에서 고른 뒤 **병변 부분을 사각형(ROI)으로 지정**하면, 그 부분만 잘라 폰 안의 TFLite 모델로 분류합니다.
 - `benign_nevus`(양성 모반) · `melanoma`(흑색종) · `seborrheic_keratosis`(지루각화증) 세 클래스의 **확률**을 보여 줍니다.
@@ -195,6 +198,9 @@ MelanoScan은 흑색종을 진단하는 앱이 아닙니다.
 ---
 
 ## 📏 성능 검증
+
+<p align="center"><img src="assets/evaluation-overview.svg" alt="외부 평가 결과 · 진단 성능 아님" width="100%" /></p>
+
 
 > 📅 2026-11-28 측정 · 앱에 들어간 TFLite 파일을 그대로 채점(원본 사진 전체 입력, ROI 자르기 없음) · 재현: [실행 방법 4](#4-성능-재현-선택)
 > 결과 원본: [`eval/results/`](eval/results/) (세트별 지표 JSON + 이미지별 예측 CSV)
