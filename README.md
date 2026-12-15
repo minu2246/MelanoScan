@@ -3,11 +3,11 @@
 # 🔬 MelanoScan
 
 <p align="center">
-[![build](https://github.com/minu2246/MelanoScan/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/minu2246/MelanoScan/actions/workflows/build.yml)
-![Android](https://img.shields.io/badge/Android-26%2B-3DDC84?logo=android&logoColor=white)
-![Kotlin](https://img.shields.io/badge/Kotlin-3776AB?logo=kotlin&logoColor=white)
-![TFLite](https://img.shields.io/badge/TensorFlow_Lite-FF6F00?logo=tensorflow&logoColor=white)
-![PyTorch](https://img.shields.io/badge/PyTorch-training-EE4C2C?logo=pytorch&logoColor=white)
+<a href="https://github.com/minu2246/MelanoScan/actions/workflows/build.yml"><img src="https://github.com/minu2246/MelanoScan/actions/workflows/build.yml/badge.svg?branch=main" alt="build" /></a>
+<img src="https://img.shields.io/badge/Android-26%2B-3DDC84?logo=android&amp;logoColor=white" alt="Android" />
+<img src="https://img.shields.io/badge/Kotlin-3776AB?logo=kotlin&amp;logoColor=white" alt="Kotlin" />
+<img src="https://img.shields.io/badge/TensorFlow_Lite-FF6F00?logo=tensorflow&amp;logoColor=white" alt="TFLite" />
+<img src="https://img.shields.io/badge/PyTorch-training-EE4C2C?logo=pytorch&amp;logoColor=white" alt="PyTorch" />
 </p>
 
 
