@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/readme-banner.svg" alt="MELANOSCAN project banner" width="100%" /></p>
+
 # 🔬 MelanoScan
 
 [![build](https://github.com/minu2246/MelanoScan/actions/workflows/build.yml/badge.svg)](https://github.com/minu2246/MelanoScan/actions/workflows/build.yml)
