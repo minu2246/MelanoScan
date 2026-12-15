@@ -2,7 +2,14 @@
 
 # 🔬 MelanoScan
 
-[![build](https://github.com/minu2246/MelanoScan/actions/workflows/build.yml/badge.svg)](https://github.com/minu2246/MelanoScan/actions/workflows/build.yml)
+<p align="center">
+[![build](https://github.com/minu2246/MelanoScan/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/minu2246/MelanoScan/actions/workflows/build.yml)
+![Android](https://img.shields.io/badge/Android-26%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-3776AB?logo=kotlin&logoColor=white)
+![TFLite](https://img.shields.io/badge/TensorFlow_Lite-FF6F00?logo=tensorflow&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-training-EE4C2C?logo=pytorch&logoColor=white)
+</p>
+
 
 > **피부 병변 사진을 폰 안에서 분석하고, 같은 병변의 크기 변화를 기록해 "피부과에 가 볼 때인지" 스스로 판단하도록 돕는 Android 앱**
 
